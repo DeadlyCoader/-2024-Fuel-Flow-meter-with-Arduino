@@ -1,1 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fuel Flow Monitor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <style>
+        body {
+            background-color: #212529;
+            color: #f8f9fa;
+            font-family: 'Roboto', sans-serif;
+            text-align: center;
+        }
+        h1, h5 {
+            font-weight: 500;
+            margin-bottom: 20px;
+        }
+        .card {
+            background-color: #343a40;
+            color: #f8f9fa;
+            border: 1px solid #495057;
+            margin: auto;
+            max-width: 100%;
+            transition: transform 0.3s ease-in-out;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .card-header {
+            background-color: #495057;
+            font-weight: 600;
+            border-bottom: 1px solid #6c757d;
+        }
+        .footer {
+            margin-top: 40px;
+            font-size: 0.9rem;
+            color: #adb5bd;
+        }
+        .input-group-text, .btn-primary {
+            background-color: #495057;
+            border-color: #6c757d;
+        }
+        .btn-primary {
+            color: #f8f9fa;
+            transition: background-color 0.3s ease;
+        }
+        .btn-primary:hover {
+            background-color: #6c757d;
+        }
+        .input-group-text {
+            color: #f8f9fa;
+        }
+        .input-group input {
+            background-color: #343a40;
+            color: #f8f9fa;
+            border-color: #6c757d;
+        }
+        .input-group input::placeholder {
+            color: #f8f9fa;
+        }
+        .input-group input:focus {
+            background-color: #000;
+            color: #fff;
+        }
+        .alert-custom {
+            background-color: #495057;
+            color: #f8f9fa;
+            border-color: #6c757d;
+        }
+        .media-section {
+            margin-top: 40px;
+        }
+        .media-section img, .media-section video {
+            max-width: 100%;
+            height: auto;
+            margin-bottom: 20px;
+            transition: transform 0.3s ease;
+        }
+        .media-section img:hover, .media-section video:hover {
+            transform: scale(1.05);
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+        .fade-in-out {
+            animation: fadeInOut 2s infinite;
+        }
+        @keyframes rotateIcon {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .rotate {
+            display: inline-block;
+            animation: rotateIcon 2s linear infinite;
+        }
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.7/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.min.js"></script>
+    <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.9.1/gsap.min.js"></script>
+</head>
+<body>
+    <div class="container mt-5 animate__animated animate__fadeIn">
+        <h1 class="animate__animated animate__bounce">Fuel Flow Monitor</h1>
+        <div id="alert-container"></div>
+        
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card animate__animated animate__fadeInLeft">
+                    <div class="card-header">Current Volume</div>
+                    <div class="card-body">
+                        <h5 class="card-title">Total Fuel Dispensed</h5>
+                        <p class="card-text" id="current-volume">0 L</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card animate__animated animate__fadeInUp">
+                    <div class="card-header">Flow Rate</div>
+                    <div class="card-body">
+                        <h5 class="card-title">Current Dispensing Speed</h5>
+                        <p class="card-text" id="flow-rate">0 L/Sec</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card animate__animated animate__fadeInRight">
+                    <div class="card-header">Target Volume</div>
+                    <div class="card-body">
+                        <h5 class="card-title">Preset Fuel Amount</h5>
+                        <p class="card-text" id="target-volume">0.5 L</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card animate__animated animate__fadeInUp">
+                    <div class="card-header">System Status</div>
+                    <div class="card-body">
+                        <h5 class="card-title">Current Operation Status</h5>
+                        <p class="card-text" id="system-status">Idle</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <form id="target-volume-form">
+                    <div class="input-group mb-3 animate__animated animate__fadeIn">
+                        <span class="input-group-text">Set Target Volume (L)</span>
+                        <input type="text" class="form-control" id="target-volume-input" placeholder="Enter target volume">
+                        <button class="btn btn-primary" type="submit">Set Target</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="progress">
+                    <div class="progress-bar" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="media-section animate__animated animate__fadeIn">
+            <h2 class="mb-4">Project Media</h2>
+            <div class="row">
+                <div class="col-md-12 mb-4">
+                    <video controls class="w-100">
+                        <source src="{{ url_for('static', filename='media/videoplayback.mp4') }}" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-4 mb-4">
+                    <img src="{{ url_for('static', filename='media/photo 1.jpg') }}" alt="Project Photo 1" class="img-fluid">
+                </div>
+                <div class="col-md-4 mb-4">
+                    <img src="{{ url_for('static', filename='media/photo 2.jpg') }}" alt="Project Photo 2" class="img-fluid">
+                </div>
+                <div class="col-md-4 mb-4">
+                    <img src="{{ url_for('static', filename='media/photo 3.jpg') }}" alt="Project Photo 3" class="img-fluid">
+                </div>
+                <div class="col-md-4 mb-4">
+                    <img src="{{ url_for('static', filename='media/photo 4.jpg') }}" alt="Project Photo 4" class="img-fluid">
+                </div>
+                <div class="col-md-4 mb-4">
+                    <img src="{{ url_for('static', filename='media/photo 5.jpg') }}" alt="Project Photo 5" class="img-fluid">
+                </div>
+                <div class="col-md-4 mb-4">
+                    <img src="{{ url_for('static', filename='media/photo 6.jpg') }}" alt="Project Photo 6" class="img-fluid">
+                </div>
+            </div>
+        </div>        
+        
+        <div class="footer animate__animated animate__fadeIn">
+            <p>© 2024 Fuel Flow Meter Dashboard. All rights reserved.</p>
+        </div>
+    </div>
 
+    <script>
+        const socket = io();
+
+        socket.on('connect', () => {
+            document.getElementById('system-status').textContent = 'Connected';
+            document.getElementById('system-status').style.color = '#27ae60';
+            gsap.from('#system-status', {duration: 0.5, opacity: 0, y: -20, ease: 'back'});
+        });
+
+        socket.on('disconnect', () => {
+            document.getElementById('system-status').textContent = 'Disconnected';
+            document.getElementById('system-status').style.color = '#c0392b';
+            gsap.from('#system-status', {duration: 0.5, opacity: 0, y: -20, ease: 'back'});
+        });
+
+        socket.on('update_data', (data) => {
+            gsap.to('#current-volume', {
+                duration: 0.5,
+                textContent: data.volume.toFixed(2) + ' L',
+                snap: { textContent: 0.1 },
+                ease: 'power2.out'
+            });
+            
+            gsap.to('#flow-rate', {
+                duration: 0.5,
+                textContent: data.flow_rate.toFixed(2) + ' L/Sec',
+                snap: { textContent: 0.1 },
+                ease: 'power2.out'
+            });
+            
+            gsap.to('#target-volume', {
+                duration: 0.5,
+                textContent: data.target_volume.toFixed(2) + ' L',
+                snap: { textContent: 0.1 },
+                ease: 'power2.out'
+            });
+            
+            if (data.flow_rate > 0) {
+                document.getElementById('system-status').textContent = 'Dispensing';
+                document.getElementById('system-status').style.color = '#f39c12';
+                document.getElementById('system-status').classList.add('pulse');
+            } else {
+                document.getElementById('system-status').textContent = 'Idle';
+                document.getElementById('system-status').style.color = '#27ae60';
+                document.getElementById('system-status').classList.remove('pulse');
+            }
+            
+            // Update progress bar
+            const progress = (data.volume / data.target_volume) * 100;
+            gsap.to('.progress-bar', {
+                duration: 0.5,
+                width: `${progress}%`,
+                ease: 'power2.out',
+                onUpdate: function() {
+                    document.querySelector('.progress-bar').setAttribute('aria-valuenow', progress);
+                    document.querySelector('.progress-bar').textContent = `${progress.toFixed(1)}%`;
+                }
+            });
+        });
+
+        socket.on('alert', function(data) {
+            var alertBox = document.createElement('div');
+            alertBox.className = 'alert alert-custom alert-dismissible fade show animate__animated animate__shakeX';
+            alertBox.innerHTML = `
+                <strong>Alert!</strong> ${data.message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            `;
+            document.getElementById('alert-container').appendChild(alertBox);
+            
+            setTimeout(() => {
+                alertBox.classList.add('animate__fadeOut');
+                setTimeout(() => {
+                    alertBox.remove();
+                }, 1000);
+            }, 5000);
+        });
+
+        document.getElementById('target-volume-form').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const targetVolume = document.getElementById('target-volume-input').value;
+            fetch('/set_target_volume', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ target_volume: targetVolume })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    gsap.from('#target-volume', {duration: 0.5, scale: 1.2, ease: 'elastic.out(1, 0.3)'});
+                    const alertBox = document.createElement('div');
+                    alertBox.className = 'alert alert-success alert-dismissible fade show animate__animated animate__fadeIn';
+                    alertBox.innerHTML = `
+                        <strong>Success!</strong> Target volume set successfully!
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    `;
+                    document.getElementById('alert-container').appendChild(alertBox);
+                    
+                    setTimeout(() => {
+                        alertBox.classList.add('animate__fadeOut');
+                        setTimeout(() => {
+                            alertBox.remove();
+                        }, 1000);
+                    }, 3000);
+                }
+            });
+        });
+
+        // Add rotating icon to flow rate
+        const flowRateElement = document.getElementById('flow-rate');
+        const icon = document.createElement('span');
+        icon.innerHTML = '🔄';
+        icon.className = 'rotate';
+        flowRateElement.appendChild(icon);
+
+        // Add fade-in-out effect to current volume
+        document.getElementById('current-volume').classList.add('fade-in-out');
+
+        // Animate images on scroll
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('animate__animated', 'animate__zoomIn');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.media-section img').forEach(img => {
+            observer.observe(img);
+        });
+    </script>
+</body>
